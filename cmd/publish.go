@@ -45,8 +45,8 @@ var publishSubmitCmd = writeCommand(&cobra.Command{
 		return printData(map[string]any{
 			"account":     account.Alias,
 			"media_id":    publishSubmit.mediaID,
-			"publish_id":  res.PublishID,
-			"msg_data_id": res.MsgDataID,
+			"publish_id":  res.PublishID.String(),
+			"msg_data_id": res.MsgDataID.String(),
 			"status_hint": "run publish status --publish-id <publish_id>",
 		})
 	},

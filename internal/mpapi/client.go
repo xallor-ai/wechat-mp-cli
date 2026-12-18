@@ -88,10 +88,10 @@ type DraftAddResponse struct {
 }
 
 type PublishSubmitResponse struct {
-	PublishID string `json:"publish_id,omitempty"`
-	MsgDataID int64  `json:"msg_data_id,omitempty"`
-	ErrCode   int    `json:"errcode,omitempty"`
-	ErrMsg    string `json:"errmsg,omitempty"`
+	PublishID json.Number `json:"publish_id,omitempty"`
+	MsgDataID json.Number `json:"msg_data_id,omitempty"`
+	ErrCode   int         `json:"errcode,omitempty"`
+	ErrMsg    string      `json:"errmsg,omitempty"`
 }
 
 type MaterialCountResponse struct {

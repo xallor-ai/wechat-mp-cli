@@ -251,6 +251,34 @@ func TestGetTemporaryMediaBinaryResponse(t *testing.T) {
 	}
 }
 
+func TestSubmitPublishIDs(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/cgi-bin/freepublish/submit" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.Write([]byte(`{"errcode":0,"publish_id":2247484956,"msg_data_id":"100000001"}`))
+	}))
+	defer server.Close()
+
+	got, err := New(server.URL).SubmitPublish(context.Background(), "token", "MEDIA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.PublishID != "2247484956" || got.MsgDataID != "100000001" {
+		t.Fatalf("unexpected IDs: %+v", got)
+	}
+}
+
+func TestPublishSubmitNumericMsgDataID(t *testing.T) {
+	var got PublishSubmitResponse
+	if err := json.Unmarshal([]byte(`{"publish_id":2247484956,"msg_data_id":9007199254740993}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.MsgDataID != "9007199254740993" {
+		t.Fatalf("msg_data_id = %q", got.MsgDataID)
+	}
+}
+
 func TestStableTokenAPIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
