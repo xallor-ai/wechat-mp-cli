@@ -87,37 +87,11 @@ type DraftAddResponse struct {
 	ErrMsg  string `json:"errmsg,omitempty"`
 }
 
-// StringOrNumber is a WeChat id encoded as a JSON string, number, or null.
-type StringOrNumber string
-
-// UnmarshalJSON accepts a JSON string, a JSON number, or null.
-// Numbers are decoded with json.Number so the digit text is preserved.
-func (s *StringOrNumber) UnmarshalJSON(data []byte) error {
-	if bytes.Equal(data, []byte("null")) {
-		*s = ""
-		return nil
-	}
-	if len(data) > 0 && data[0] == '"' {
-		var v string
-		if err := json.Unmarshal(data, &v); err != nil {
-			return err
-		}
-		*s = StringOrNumber(v)
-		return nil
-	}
-	var n json.Number
-	if err := json.Unmarshal(data, &n); err != nil {
-		return err
-	}
-	*s = StringOrNumber(n.String())
-	return nil
-}
-
 type PublishSubmitResponse struct {
-	PublishID StringOrNumber `json:"publish_id,omitempty"`
-	MsgDataID StringOrNumber `json:"msg_data_id,omitempty"`
-	ErrCode   int            `json:"errcode,omitempty"`
-	ErrMsg    string         `json:"errmsg,omitempty"`
+	PublishID json.Number `json:"publish_id,omitempty"`
+	MsgDataID string      `json:"msg_data_id,omitempty"`
+	ErrCode   int         `json:"errcode,omitempty"`
+	ErrMsg    string      `json:"errmsg,omitempty"`
 }
 
 type MaterialCountResponse struct {

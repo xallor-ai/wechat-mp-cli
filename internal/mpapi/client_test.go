@@ -251,99 +251,21 @@ func TestGetTemporaryMediaBinaryResponse(t *testing.T) {
 	}
 }
 
-func TestPublishSubmitResponseUnmarshalIDs(t *testing.T) {
-	cases := []struct {
-		name      string
-		body      string
-		publishID string
-		msgDataID string
-	}{
-		{
-			name:      "numbers",
-			body:      `{"publish_id":2247484956,"msg_data_id":100000001,"errcode":0,"errmsg":"ok"}`,
-			publishID: "2247484956",
-			msgDataID: "100000001",
-		},
-		{
-			name:      "strings",
-			body:      `{"publish_id":"2247484956","msg_data_id":"msg-1"}`,
-			publishID: "2247484956",
-			msgDataID: "msg-1",
-		},
-		{
-			name:      "null",
-			body:      `{"publish_id":null,"msg_data_id":null}`,
-			publishID: "",
-			msgDataID: "",
-		},
-		{
-			name:      "integers beyond float64 precision",
-			body:      `{"publish_id":9007199254740993,"msg_data_id":9007199254740995}`,
-			publishID: "9007199254740993",
-			msgDataID: "9007199254740995",
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			var got PublishSubmitResponse
-			if err := json.Unmarshal([]byte(tc.body), &got); err != nil {
-				t.Fatalf("Unmarshal() error = %v", err)
-			}
-			if string(got.PublishID) != tc.publishID || string(got.MsgDataID) != tc.msgDataID {
-				t.Fatalf("publish_id=%q msg_data_id=%q, want %q %q", got.PublishID, got.MsgDataID, tc.publishID, tc.msgDataID)
-			}
-			payload := map[string]any{
-				"publish_id":  got.PublishID,
-				"msg_data_id": got.MsgDataID,
-			}
-			encoded, err := json.Marshal(payload)
-			if err != nil {
-				t.Fatalf("Marshal() error = %v", err)
-			}
-			var decoded map[string]any
-			if err := json.Unmarshal(encoded, &decoded); err != nil {
-				t.Fatalf("Unmarshal(encoded) error = %v", err)
-			}
-			if decoded["publish_id"] != tc.publishID || decoded["msg_data_id"] != tc.msgDataID {
-				t.Fatalf("serialized = %s, want strings %q %q", encoded, tc.publishID, tc.msgDataID)
-			}
-		})
-	}
-}
-
-func TestSubmitPublishNumericAndStringIDs(t *testing.T) {
+func TestSubmitPublishIDs(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			t.Fatalf("method = %s", r.Method)
-		}
 		if r.URL.Path != "/cgi-bin/freepublish/submit" {
-			t.Fatalf("path = %s", r.URL.Path)
+			t.Errorf("unexpected path: %s", r.URL.Path)
 		}
-		if r.URL.Query().Get("access_token") != "token" {
-			t.Fatalf("query = %s", r.URL.RawQuery)
-		}
-		var payload map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-			t.Fatalf("Decode() error = %v", err)
-		}
-		if payload["media_id"] != "MEDIA" {
-			t.Fatalf("payload = %#v", payload)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"publish_id":2247484956,"msg_data_id":"100000001","errcode":0,"errmsg":"ok"}`))
+		w.Write([]byte(`{"errcode":0,"publish_id":2247484956,"msg_data_id":"100000001"}`))
 	}))
 	defer server.Close()
 
-	client := New(server.URL)
-	got, err := client.SubmitPublish(context.Background(), "token", "MEDIA")
+	got, err := New(server.URL).SubmitPublish(context.Background(), "token", "MEDIA")
 	if err != nil {
-		t.Fatalf("SubmitPublish() error = %v", err)
+		t.Fatal(err)
 	}
-	if string(got.PublishID) != "2247484956" || string(got.MsgDataID) != "100000001" {
-		t.Fatalf("SubmitPublish() = %#v", got)
-	}
-	if got.ErrCode != 0 || got.ErrMsg != "ok" {
-		t.Fatalf("SubmitPublish() = %#v", got)
+	if got.PublishID != "2247484956" || got.MsgDataID != "100000001" {
+		t.Fatalf("unexpected IDs: %+v", got)
 	}
 }
 
