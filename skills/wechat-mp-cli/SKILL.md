@@ -89,8 +89,6 @@ wechat-mp-cli draft create --markdown article.md --account prod --dangerous --dr
 
 Markdown frontmatter may provide `title`, `author`, `summary`/`digest`, `cover`, `sourceUrl`, `need_open_comment`, and `only_fans_can_comment`. Local inline images are uploaded and replaced after confirmation unless `--upload-images=false` is used.
 
-Animated GIF files (`image/gif`) are uploaded unchanged, for `image upload` (body or material), inline images on `draft create`/`draft update`, and a GIF used as the draft cover, so every frame is preserved. A GIF over the Official Account GIF limit (10MB or 300 frames), or a `.gif` file that is not a GIF, fails with `E_VALIDATION` instead of being converted to a static JPEG. JPEG, PNG, WebP, and other still images, including still covers, are unchanged. Use `reference` for the live command contract.
-
 Submit publication:
 
 ```bash

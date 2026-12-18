@@ -24,34 +24,7 @@ import (
 
 const BodyImageLimit = 1024 * 1024
 
-// GIFLimit is the Official Account cap for a GIF uploaded as an image.
-// Permanent image materials accept bmp/png/jpeg/jpg/gif up to 10MB
-// (material/add_material type=image), and the article editor applies the
-// same GIF cap. uploadimg documents a 1MB jpg/png limit; that limit is not
-// applied to GIF, because re-encoding an animated GIF to fit it keeps only
-// the first frame.
-const GIFLimit = 10 * 1024 * 1024
-
-// GIFFrameLimit is the Official Account editor cap. More frames are rejected
-// upstream ("图片帧数超过300帧") rather than playable in a draft.
-const GIFFrameLimit = 300
-
 var ErrUnsupported = errors.New("unsupported image format for automatic processing")
-
-// ConstraintError is a local image constraint failure. The file is not
-// transcoded into another format to get past it. Callers map it to
-// E_VALIDATION (not retryable).
-type ConstraintError struct {
-	Message string
-	Details map[string]any
-}
-
-func (e *ConstraintError) Error() string {
-	if e == nil {
-		return "image constraint"
-	}
-	return e.Message
-}
 
 type Info struct {
 	Path             string   `json:"path"`
@@ -88,7 +61,7 @@ func Inspect(path string) (*Info, error) {
 		Extension:        ext,
 		MIME:             mimeType,
 		NeedsProcessing:  needs,
-		SupportedForAuto: supportedForAuto(ext, stat.Size()),
+		SupportedForAuto: supportedForAuto(ext),
 		Notes:            processingNotes(ext, stat.Size(), needs),
 	}, nil
 }
@@ -101,9 +74,6 @@ func Prepare(path string, uploadType string) (*Prepared, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
-	}
-	if strings.ToLower(info.Extension) == ".gif" {
-		return prepareGIF(path, info, data, uploadType)
 	}
 	if uploadType != "body" && !info.NeedsProcessing {
 		return &Prepared{
@@ -152,7 +122,7 @@ func Prepare(path string, uploadType string) (*Prepared, error) {
 func NeedsProcessing(path string, size int64) bool {
 	ext := strings.ToLower(filepath.Ext(path))
 	if ext == ".gif" {
-		return size > GIFLimit
+		return false
 	}
 	if size > BodyImageLimit {
 		return true
@@ -165,13 +135,9 @@ func NeedsProcessing(path string, size int64) bool {
 	}
 }
 
-func supportedForAuto(ext string, size int64) bool {
-	ext = strings.ToLower(ext)
-	if ext == ".gif" {
-		return size <= GIFLimit
-	}
-	switch ext {
-	case ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp":
+func supportedForAuto(ext string) bool {
+	switch strings.ToLower(ext) {
+	case ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp":
 		return true
 	default:
 		return false
@@ -179,13 +145,6 @@ func supportedForAuto(ext string, size int64) bool {
 }
 
 func processingNotes(ext string, size int64, needs bool) []string {
-	ext = strings.ToLower(ext)
-	if ext == ".gif" {
-		if size > GIFLimit {
-			return []string{"gif_exceeds_size_limit"}
-		}
-		return []string{"gif_preserved"}
-	}
 	if !needs {
 		return nil
 	}
@@ -193,7 +152,7 @@ func processingNotes(ext string, size int64, needs bool) []string {
 	if size > BodyImageLimit {
 		notes = append(notes, "larger_than_1mb")
 	}
-	switch ext {
+	switch strings.ToLower(ext) {
 	case ".jpg", ".jpeg", ".png":
 	default:
 		notes = append(notes, "converted_to_jpeg")
@@ -201,74 +160,13 @@ func processingNotes(ext string, size int64, needs bool) []string {
 	return notes
 }
 
-func prepareGIF(path string, info *Info, data []byte, uploadType string) (*Prepared, error) {
-	if uploadType == "" {
-		uploadType = "body"
-	}
-	details := map[string]any{
-		"format":      "gif",
-		"upload_type": uploadType,
-		"size":        len(data),
-		"limit":       GIFLimit,
-		"frame_limit": GIFFrameLimit,
-	}
-	if !bytes.HasPrefix(data, []byte("GIF87a")) && !bytes.HasPrefix(data, []byte("GIF89a")) {
-		details["reason"] = "invalid_gif"
-		return nil, &ConstraintError{
-			Message: fmt.Sprintf("file %s has a .gif extension but is not a GIF image; not converted to JPEG", filepath.Base(path)),
-			Details: details,
-		}
-	}
-	if len(data) > GIFLimit {
-		details["reason"] = "gif_exceeds_size_limit"
-		return nil, &ConstraintError{
-			Message: fmt.Sprintf("GIF is %d bytes, over the %d byte WeChat GIF limit for %s upload; not converted to JPEG", len(data), GIFLimit, uploadType),
-			Details: details,
-		}
-	}
-	decoded, err := gif.DecodeAll(bytes.NewReader(data))
-	if err != nil {
-		details["reason"] = "invalid_gif"
-		return nil, &ConstraintError{
-			Message: fmt.Sprintf("GIF could not be decoded (%v); not converted to JPEG", err),
-			Details: details,
-		}
-	}
-	frames := len(decoded.Image)
-	details["frames"] = frames
-	if frames == 0 {
-		details["reason"] = "invalid_gif"
-		return nil, &ConstraintError{
-			Message: "GIF contains no frames; not converted to JPEG",
-			Details: details,
-		}
-	}
-	if frames > GIFFrameLimit {
-		details["reason"] = "gif_exceeds_frame_limit"
-		return nil, &ConstraintError{
-			Message: fmt.Sprintf("GIF has %d frames, over WeChat's %d frame limit; not converted to JPEG", frames, GIFFrameLimit),
-			Details: details,
-		}
-	}
-	base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	if base == "" || base == "." {
-		base = "image"
-	}
-	return &Prepared{
-		Path:         info.Path,
-		Filename:     base + ".gif",
-		ContentType:  "image/gif",
-		Size:         len(data),
-		Processed:    false,
-		Notes:        []string{"gif_preserved", fmt.Sprintf("gif_frames_%d", frames)},
-		Data:         data,
-		OriginalSize: info.Size,
-	}, nil
-}
-
 func decodeImage(reader io.Reader, ext string) (image.Image, error) {
 	if strings.ToLower(ext) == ".gif" {
-		return nil, errors.New("GIF frames are preserved and are not decoded to a single image")
+		img, err := gif.Decode(reader)
+		if err != nil {
+			return nil, err
+		}
+		return img, nil
 	}
 	img, _, err := image.Decode(reader)
 	return img, err

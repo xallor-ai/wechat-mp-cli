@@ -11,7 +11,6 @@ import (
 
 	"github.com/fatecannotbealtered/wechat-mp-cli/internal/audit"
 	"github.com/fatecannotbealtered/wechat-mp-cli/internal/config"
-	"github.com/fatecannotbealtered/wechat-mp-cli/internal/images"
 	"github.com/fatecannotbealtered/wechat-mp-cli/internal/mpapi"
 	"github.com/fatecannotbealtered/wechat-mp-cli/internal/output"
 	"github.com/spf13/cobra"
@@ -214,10 +213,6 @@ func handleError(err error) error {
 	if errors.As(err, &apiErr) {
 		code, _, retryable, details := classifyAPIError(apiErr)
 		return failWithDetails(0, code, apiErr.Error(), details, retryable)
-	}
-	var constraint *images.ConstraintError
-	if errors.As(err, &constraint) {
-		return failWithDetails(0, output.ErrValidation, constraint.Error(), constraint.Details, false)
 	}
 	return fail(0, output.ErrNetwork, err.Error(), true)
 }
