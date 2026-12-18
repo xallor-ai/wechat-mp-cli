@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,37 +47,53 @@ var draftNewspicCmd = writeCommand(&cobra.Command{
 			return fail(ExitBadArgs, "E_VALIDATION", "at least one --image or --image-media-id is required", false)
 		}
 
+		// Resolve the target and prepare every image before any remote writes.
+		// Upload these same bytes after confirmation, without reopening the files.
+		preparedImages := make([]*images.Prepared, len(imagePaths))
+		hashes := make([]string, len(imagePaths))
+		for i, path := range imagePaths {
+			img, err := images.Prepare(path, "material")
+			if err != nil {
+				return fail(ExitBadArgs, "E_VALIDATION", fmt.Sprintf("cannot prepare %s: %v", path, err), false)
+			}
+			hashes[i] = fmt.Sprintf("%x", sha256.Sum256(img.Data))
+			preparedImages[i] = img
+		}
+		targetCfg, target, err := resolveAccount(opts.account)
+		if err != nil {
+			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
+		}
 		author := strings.TrimSpace(opts.author)
-		payload := map[string]any{
-			"account":               opts.account,
+		preview := map[string]any{
+			"account":               target.Alias,
+			"app_id":                target.AppID,
 			"title":                 title,
 			"author":                author,
 			"source":                source,
 			"content_hash":          sha256Hex(content),
 			"images":                imagePaths,
+			"image_sha256":          hashes,
 			"image_media_ids":       mediaIDs,
 			"need_open_comment":     opts.needOpenComment,
 			"only_fans_can_comment": opts.onlyFansCanComment,
+			"article_type":          "newspic",
+			"content_size":          len(content),
+			"image_count":           len(imagePaths) + len(mediaIDs),
+			"will_call_api":         true,
+			"api_operation":         "draft/add",
 		}
-		preview := map[string]any{
-			"title":         title,
-			"author":        author,
-			"article_type":  "newspic",
-			"source":        source,
-			"content_size":  len(content),
-			"content_hash":  sha256Hex(content),
-			"image_count":   len(imagePaths) + len(mediaIDs),
-			"will_call_api": true,
-			"api_operation": "draft/add",
-		}
+		payload := map[string]any{"preview": preview, "api_base": targetCfg.APIBase}
 		ok, err := confirmWrite("draft.newspic", payload, preview)
 		if err != nil || !ok {
 			return err
 		}
 
-		cfg, account, token, err := accessToken(opts.account)
+		cfg, account, token, err := accessToken(target.Alias)
 		if err != nil {
 			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
+		}
+		if account.AppID != target.AppID || cfg.APIBase != targetCfg.APIBase {
+			return fail(ExitConflict, "E_CONFLICT", "upload target changed; run --dry-run again", false)
 		}
 		client, err := apiClient(cfg)
 		if err != nil {
@@ -83,11 +101,7 @@ var draftNewspicCmd = writeCommand(&cobra.Command{
 		}
 		list := make([]mpapi.ImageInfoItem, 0, len(imagePaths)+len(mediaIDs))
 		uploadedImages := make([]map[string]any, 0, len(imagePaths)+len(mediaIDs))
-		for _, path := range imagePaths {
-			prepared, err := images.Prepare(path, "material")
-			if err != nil {
-				return handleError(err)
-			}
+		for _, prepared := range preparedImages {
 			upload, err := client.UploadImageBytes(apiCtx(), token, prepared.Data, prepared.Filename, prepared.ContentType, "material")
 			if err != nil {
 				return handleError(err)
@@ -115,12 +129,10 @@ var draftNewspicCmd = writeCommand(&cobra.Command{
 			ImageInfo:   &mpapi.ImageInfo{ImageList: list},
 		}
 		if opts.needOpenComment >= 0 {
-			needOpen := opts.needOpenComment
-			article.NeedOpenComment = &needOpen
+			article.NeedOpenComment = &opts.needOpenComment
 		}
 		if opts.onlyFansCanComment >= 0 {
-			onlyFans := opts.onlyFansCanComment
-			article.OnlyFansCanComment = &onlyFans
+			article.OnlyFansCanComment = &opts.onlyFansCanComment
 		}
 		res, err := client.AddDraft(apiCtx(), token, mpapi.DraftAddRequest{Articles: []mpapi.Article{article}})
 		if err != nil {
