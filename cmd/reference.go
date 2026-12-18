@@ -171,6 +171,7 @@ var commandOutputSchemas = map[string]string{
 	"comment reply-delete": "comment_action",
 	// draft
 	"draft create":        "draft_create",
+	"draft newspic":       "draft_newspic",
 	"draft update":        "draft_update",
 	"draft count":         "draft_count",
 	"draft list":          "draft_list",
@@ -270,6 +271,7 @@ var commandExamples = map[string][]string{
 	"comment reply-add":                   {"wechat-mp-cli comment reply-add --msg-data-id 1000000001 --user-comment-id 1 --content \"thanks\" --dry-run --dangerous --compact", "wechat-mp-cli comment reply-add --msg-data-id 1000000001 --user-comment-id 1 --content \"thanks\" --confirm <confirm_token> --dangerous --compact"},
 	"comment reply-delete":                {"wechat-mp-cli comment reply-delete --msg-data-id 1000000001 --user-comment-id 1 --dry-run --compact", "wechat-mp-cli comment reply-delete --msg-data-id 1000000001 --user-comment-id 1 --confirm <confirm_token> --compact"},
 	"draft create":                        {"wechat-mp-cli draft create --title \"Hello\" --markdown ./post.md --dry-run --dangerous --compact", "wechat-mp-cli draft create --title \"Hello\" --markdown ./post.md --confirm <confirm_token> --dangerous --compact"},
+	"draft newspic":                       {"wechat-mp-cli draft newspic --title \"Hello\" --image ./photo.jpg --dry-run --dangerous --compact", "wechat-mp-cli draft newspic --title \"Hello\" --image ./photo.jpg --confirm <confirm_token> --dangerous --compact"},
 	"draft update":                        {"wechat-mp-cli draft update --media-id <media_id> --index 0 --title \"Hello\" --markdown ./post.md --dry-run --dangerous --compact", "wechat-mp-cli draft update --media-id <media_id> --index 0 --title \"Hello\" --markdown ./post.md --confirm <confirm_token> --dangerous --compact"},
 	"draft count":                         {"wechat-mp-cli draft count --compact"},
 	"draft list":                          {"wechat-mp-cli draft list --offset 0 --count 20 --compact"},
@@ -340,6 +342,7 @@ func referenceSchemas() map[string]referenceDataSchema {
 		"comment_list":      {Shape: "object", Fields: []string{"total", "comment", "account", "_untrusted"}, UntrustedFields: []string{"comment"}},
 		"comment_action":    {Shape: "object", Fields: []string{"account", "errcode", "errmsg"}},
 		"draft_create":      {Shape: "object", Fields: []string{"account", "app_id", "media_id", "title", "images"}},
+		"draft_newspic":     {Shape: "object", Fields: []string{"account", "media_id", "article_type", "title", "uploaded_images"}},
 		"draft_update":      {Shape: "object", Fields: []string{"account", "media_id", "index", "images", "errcode", "errmsg"}},
 		"draft_count":       {Shape: "object", Fields: []string{"total_count", "account"}},
 		"draft_list":        {Shape: "object", Fields: []string{"total_count", "item_count", "item", "account", "_untrusted"}, UntrustedFields: []string{"item"}},
