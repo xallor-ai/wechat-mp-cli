@@ -121,6 +121,9 @@ func Prepare(path string, uploadType string) (*Prepared, error) {
 
 func NeedsProcessing(path string, size int64) bool {
 	ext := strings.ToLower(filepath.Ext(path))
+	if ext == ".gif" {
+		return false
+	}
 	if size > BodyImageLimit {
 		return true
 	}
