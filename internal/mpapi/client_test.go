@@ -269,6 +269,16 @@ func TestSubmitPublishIDs(t *testing.T) {
 	}
 }
 
+func TestPublishSubmitNumericMsgDataID(t *testing.T) {
+	var got PublishSubmitResponse
+	if err := json.Unmarshal([]byte(`{"publish_id":2247484956,"msg_data_id":9007199254740993}`), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.MsgDataID != "9007199254740993" {
+		t.Fatalf("msg_data_id = %q", got.MsgDataID)
+	}
+}
+
 func TestStableTokenAPIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

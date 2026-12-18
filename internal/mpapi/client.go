@@ -89,7 +89,7 @@ type DraftAddResponse struct {
 
 type PublishSubmitResponse struct {
 	PublishID json.Number `json:"publish_id,omitempty"`
-	MsgDataID string      `json:"msg_data_id,omitempty"`
+	MsgDataID json.Number `json:"msg_data_id,omitempty"`
 	ErrCode   int         `json:"errcode,omitempty"`
 	ErrMsg    string      `json:"errmsg,omitempty"`
 }
