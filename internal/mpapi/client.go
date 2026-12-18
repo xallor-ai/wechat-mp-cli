@@ -65,16 +65,27 @@ type MediaDownloadResponse struct {
 }
 
 type Article struct {
-	Title              string   `json:"title"`
-	Author             string   `json:"author,omitempty"`
-	Digest             string   `json:"digest,omitempty"`
-	Content            string   `json:"content"`
-	ContentSourceURL   string   `json:"content_source_url,omitempty"`
-	ThumbMediaID       string   `json:"thumb_media_id"`
-	NeedOpenComment    *int     `json:"need_open_comment,omitempty"`
-	OnlyFansCanComment *int     `json:"only_fans_can_comment,omitempty"`
-	ArticleType        string   `json:"article_type,omitempty"`
-	ImageMediaIDs      []string `json:"image_info,omitempty"`
+	Title              string     `json:"title"`
+	Author             string     `json:"author,omitempty"`
+	Digest             string     `json:"digest,omitempty"`
+	Content            string     `json:"content"`
+	ContentSourceURL   string     `json:"content_source_url,omitempty"`
+	ThumbMediaID       string     `json:"thumb_media_id,omitempty"`
+	NeedOpenComment    *int       `json:"need_open_comment,omitempty"`
+	OnlyFansCanComment *int       `json:"only_fans_can_comment,omitempty"`
+	ArticleType        string     `json:"article_type,omitempty"`
+	ImageInfo          *ImageInfo `json:"image_info,omitempty"`
+}
+
+// ImageInfo is the draft/add image_info object required when article_type is
+// "newspic". WeChat expects {"image_list":[{"image_media_id":"..."}]}.
+type ImageInfo struct {
+	ImageList []ImageInfoItem `json:"image_list"`
+}
+
+// ImageInfoItem is one permanent image material referenced by a newspic draft.
+type ImageInfoItem struct {
+	ImageMediaID string `json:"image_media_id"`
 }
 
 type DraftAddRequest struct {

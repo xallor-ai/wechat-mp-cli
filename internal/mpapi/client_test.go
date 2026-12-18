@@ -63,6 +63,85 @@ func TestStableTokenForceRefresh(t *testing.T) {
 	}
 }
 
+func TestAddDraftNewspicJSONShape(t *testing.T) {
+	var body []byte
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/cgi-bin/draft/add" {
+			t.Fatalf("path = %s", r.URL.Path)
+		}
+		var err error
+		body, err = io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("ReadAll() error = %v", err)
+		}
+		w.Write([]byte(`{"media_id":"DRAFT"}`))
+	}))
+	defer server.Close()
+
+	client := New(server.URL)
+	res, err := client.AddDraft(context.Background(), "token", DraftAddRequest{Articles: []Article{{
+		ArticleType: "newspic",
+		Title:       "Pic",
+		Author:      "Ada",
+		Content:     "<p>body</p>",
+		ImageInfo: &ImageInfo{ImageList: []ImageInfoItem{
+			{ImageMediaID: "media-1"},
+			{ImageMediaID: "media-2"},
+		}},
+	}}})
+	if err != nil {
+		t.Fatalf("AddDraft() error = %v", err)
+	}
+	if res.MediaID != "DRAFT" {
+		t.Fatalf("MediaID = %q", res.MediaID)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(body, &payload); err != nil {
+		t.Fatalf("Unmarshal() error = %v body = %s", err, body)
+	}
+	articles, _ := payload["articles"].([]any)
+	if len(articles) != 1 {
+		t.Fatalf("articles = %#v", payload["articles"])
+	}
+	article, _ := articles[0].(map[string]any)
+	if _, ok := article["thumb_media_id"]; ok {
+		t.Fatalf("newspic JSON must omit thumb_media_id: %s", body)
+	}
+	if article["article_type"] != "newspic" {
+		t.Fatalf("article_type = %#v", article["article_type"])
+	}
+	info, ok := article["image_info"].(map[string]any)
+	if !ok {
+		t.Fatalf("image_info = %#v, want object", article["image_info"])
+	}
+	list, _ := info["image_list"].([]any)
+	if len(list) != 2 {
+		t.Fatalf("image_list = %#v", info["image_list"])
+	}
+	first, _ := list[0].(map[string]any)
+	second, _ := list[1].(map[string]any)
+	if first["image_media_id"] != "media-1" || second["image_media_id"] != "media-2" {
+		t.Fatalf("image_list = %#v", list)
+	}
+}
+
+func TestArticleNewsJSONKeepsThumbOmitsImageInfo(t *testing.T) {
+	raw, err := json.Marshal(Article{Title: "T", Content: "C", ThumbMediaID: "THUMB"})
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+	var article map[string]any
+	if err := json.Unmarshal(raw, &article); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+	if article["thumb_media_id"] != "THUMB" {
+		t.Fatalf("thumb_media_id = %#v", article["thumb_media_id"])
+	}
+	if _, ok := article["image_info"]; ok {
+		t.Fatalf("news JSON must omit image_info: %s", raw)
+	}
+}
+
 func TestUpdateDraftEndpoint(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/cgi-bin/draft/update" {
