@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Animated GIFs stay animated on upload.** `image upload` and draft inline
+  image upload decoded a GIF with `gif.Decode` (first frame only) and
+  re-encoded it as JPEG whenever the file was not already jpg/png, including
+  files well under 1MB. WeChat then stored a static `sz_mmbiz_jpg`. GIF files
+  within the Official Account GIF limits (10MB, 300 frames) are now uploaded
+  as `image/gif` with the original bytes, filename extension, and frame count
+  unchanged, including a GIF used as a draft cover (`material/add_material`
+  accepts GIF). A GIF past either limit, or a `.gif` file that is not a GIF,
+  fails with `E_VALIDATION` and is not flattened to JPEG. JPEG, PNG, WebP, and
+  other still images, including still covers, keep the previous prepare/upload
+  behavior.
+
 ## [1.0.12] - 2026-08-26
 
 ### Security

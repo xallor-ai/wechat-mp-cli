@@ -110,7 +110,7 @@ only_fans_can_comment: 0
 ---
 ```
 
-确认执行后，本地正文图片会上传到微信正文图片接口，并把 `<img src>` 替换为微信返回的 URL。封面可以来自 `--cover-media-id`、`--cover-file`、frontmatter `cover`，也可以自动使用第一张本地正文图片。
+确认执行后，本地正文图片会上传到微信正文图片接口，并把 `<img src>` 替换为微信返回的 URL。封面可以来自 `--cover-media-id`、`--cover-file`、frontmatter `cover`，也可以自动使用第一张本地正文图片。动图 GIF 会按 `image/gif` 原样上传并保留全部帧，正文插图和 GIF 封面都一样。超过 10MB 或超过 300 帧的 GIF 会被拒绝，而不会被静默转成静态 JPEG。JPEG、PNG、WebP 以及其他静态图片仍走原来的预处理和上传逻辑。
 
 ## 远程 API 出口
 

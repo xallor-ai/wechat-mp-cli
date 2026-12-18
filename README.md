@@ -111,7 +111,7 @@ only_fans_can_comment: 0
 ---
 ```
 
-Local inline images are uploaded to WeChat body-image storage and `<img src>` values are replaced with returned WeChat URLs after confirmation. The cover image can come from `--cover-media-id`, `--cover-file`, frontmatter `cover`, or the first local inline image.
+Local inline images are uploaded to WeChat body-image storage and `<img src>` values are replaced with returned WeChat URLs after confirmation. The cover image can come from `--cover-media-id`, `--cover-file`, frontmatter `cover`, or the first local inline image. Animated GIFs are uploaded as GIF (`image/gif`) with their frames intact, including inline images and a GIF cover. A GIF larger than 10MB or with more than 300 frames is rejected instead of being converted to a static JPEG. JPEG, PNG, WebP, and other still images keep the existing prepare/upload behavior.
 
 ## Remote API Egress
 
