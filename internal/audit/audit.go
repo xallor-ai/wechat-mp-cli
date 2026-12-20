@@ -121,6 +121,7 @@ func cleanup(dir string) {
 
 // sensitiveFlags contains flag names that should have their values redacted.
 var sensitiveFlags = map[string]bool{
+	"long-data": true, "openid": true, "openid-list": true, "remark": true, "touser": true, "invite-wx": true, "kf-account": true, "nickname": true,
 	"secret":  true,
 	"token":   true,
 	"confirm": true,
