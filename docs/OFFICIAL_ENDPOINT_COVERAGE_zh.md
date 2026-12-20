@@ -30,13 +30,4 @@
 
 本 CLI 不声明覆盖公众号全部 OpenAPI。当前范围是文章生产、发布、评论、素材和文章数据统计主链路，以及相邻的诊断能力。
 
-本轮检查到但暂未实现的数据统计端点：
-
-- 消息数据：`/datacube/getupstreammsg*`。
-- 被动回复/接口数据：`/datacube/getinterfacesummary`, `/datacube/getinterfacesummaryhour`。
-
-本轮检查到但暂未实现的草稿相关端点：
-
-- 商品卡片 DOM：`/channels/ec/service/product/getcardinfo`。
-
-这些可以作为后续扩展，但不影响当前草稿、发布、留言、素材和文章统计主链路的完整性。
+多图文、商品卡片、消息、菜单、粉丝、统计和运维入口见[扩展操作](operations.md)。部分接口需要服务号权限。参数与示例以安装版本的 `reference` 为准，权限以实际账号为准。

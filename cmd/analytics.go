@@ -42,7 +42,18 @@ func init() {
 	addAnalyticsCommand(analyticsUserCmd, "summary", "Get user summary data", "/datacube/getusersummary")
 	addAnalyticsCommand(analyticsUserCmd, "cumulate", "Get cumulative user data", "/datacube/getusercumulate")
 
-	analyticsCmd.AddCommand(analyticsArticleCmd, analyticsUserCmd)
+	messageGroup := &cobra.Command{Use: "message", Short: "Read incoming message analytics"}
+	interfaceGroup := &cobra.Command{Use: "interface", Short: "Read interface analytics"}
+	addAnalyticsCommand(messageGroup, "daily", "Read message daily analytics", "/datacube/getupstreammsg")
+	addAnalyticsCommand(messageGroup, "hour", "Read message hour analytics", "/datacube/getupstreammsghour")
+	addAnalyticsCommand(messageGroup, "week", "Read message week analytics", "/datacube/getupstreammsgweek")
+	addAnalyticsCommand(messageGroup, "month", "Read message month analytics", "/datacube/getupstreammsgmonth")
+	addAnalyticsCommand(messageGroup, "dist", "Read message dist analytics", "/datacube/getupstreammsgdist")
+	addAnalyticsCommand(messageGroup, "dist-week", "Read message dist-week analytics", "/datacube/getupstreammsgdistweek")
+	addAnalyticsCommand(messageGroup, "dist-month", "Read message dist-month analytics", "/datacube/getupstreammsgdistmonth")
+	addAnalyticsCommand(interfaceGroup, "summary", "Read interface summary analytics", "/datacube/getinterfacesummary")
+	addAnalyticsCommand(interfaceGroup, "summary-hour", "Read interface summary-hour analytics", "/datacube/getinterfacesummaryhour")
+	analyticsCmd.AddCommand(analyticsArticleCmd, analyticsUserCmd, messageGroup, interfaceGroup)
 	rootCmd.AddCommand(analyticsCmd)
 }
 

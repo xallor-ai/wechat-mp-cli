@@ -45,6 +45,9 @@ var draftCreateCmd = writeCommand(&cobra.Command{
 	Short: "Create a WeChat draft article",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if cmd.Flags().Changed("articles-file") {
+			return runArticleFile(cmd, draftCreate.account, false)
+		}
 		opts := draftCreate
 		resolved, err := resolveDraft(opts)
 		if err != nil {
@@ -155,6 +158,9 @@ var draftUpdateCmd = writeCommand(&cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if err := required(draftUpdate.mediaID, "--media-id"); err != nil {
 			return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
+		}
+		if cmd.Flags().Changed("article-file") {
+			return runArticleFile(cmd, draftUpdate.account, true)
 		}
 		opts := draftUpdate.draftInputOptions
 		resolved, err := resolveDraft(opts)
@@ -435,6 +441,8 @@ var draftSwitchEnableCmd = writeCommand(&cobra.Command{
 }, "critical", "Irreversibly enables WeChat's draft and publish switch for the configured account.")
 
 func init() {
+	draftCreateCmd.Flags().String("articles-file", "", "JSON array of complete news/newspic articles with permanent IDs, cover_info and product_info")
+	draftUpdateCmd.Flags().String("article-file", "", "One replacement news/newspic article as JSON, with permanent IDs, cover_info and product_info")
 	bindDraftInputFlags(draftCreateCmd, &draftCreate)
 	bindDraftInputFlags(draftUpdateCmd, &draftUpdate.draftInputOptions)
 	draftUpdateCmd.Flags().StringVar(&draftUpdate.mediaID, "media-id", "", "Draft media_id")

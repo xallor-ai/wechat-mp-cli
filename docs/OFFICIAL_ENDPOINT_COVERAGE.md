@@ -30,13 +30,4 @@ This document maps `wechat-mp-cli` commands to the official WeChat Official Acco
 
 The CLI does not claim to cover every Official Account API. Current scope is the article production and publication workflow plus adjacent diagnostics.
 
-Not yet implemented from the checked analytics page:
-
-- Message analytics: `/datacube/getupstreammsg*`.
-- Passive reply/interface analytics: `/datacube/getinterfacesummary`, `/datacube/getinterfacesummaryhour`.
-
-Not yet implemented from the checked draft page:
-
-- Product card DOM endpoint: `/channels/ec/service/product/getcardinfo`.
-
-These are useful future extensions, but they are not required for the core article draft, publish, comment, material, and article analytics path.
+See [additional operations](operations.md) for multi-article drafts, product cards, messaging, menus, followers, analytics, quotas and network tools. Some operations require a service account. Check the installed binary's `reference` for flags and examples and the account's actual permissions before use.
