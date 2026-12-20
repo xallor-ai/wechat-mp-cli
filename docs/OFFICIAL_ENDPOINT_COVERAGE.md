@@ -35,8 +35,4 @@ Not yet implemented from the checked analytics page:
 - Message analytics: `/datacube/getupstreammsg*`.
 - Passive reply/interface analytics: `/datacube/getinterfacesummary`, `/datacube/getinterfacesummaryhour`.
 
-Not yet implemented from the checked draft page:
-
-- Product card DOM endpoint: `/channels/ec/service/product/getcardinfo`.
-
-These are useful future extensions, but they are not required for the core article draft, publish, comment, material, and article analytics path.
+[Draft files and product cards](operations-draft.md)
