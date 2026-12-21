@@ -335,6 +335,7 @@ var commandExamples = map[string][]string{
 // listed in UntrustedFields so agents treat them as data, not instructions.
 func referenceSchemas() map[string]referenceDataSchema {
 	return map[string]referenceDataSchema{
+		"wechat_result":     {Shape: "object", Fields: []string{"account", "result", "_untrusted"}, UntrustedFields: []string{"result"}},
 		"datacube":          {Shape: "object", Fields: []string{"list", "account", "begin_date", "end_date"}, UntrustedFields: []string{"list"}},
 		"asset_upload":      {Shape: "object", Fields: []string{"account", "type", "media_id", "url"}},
 		"asset_count":       {Shape: "object", Fields: []string{"account", "counts"}},

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -212,9 +213,15 @@ func handleError(err error) error {
 	var apiErr *mpapi.APIError
 	if errors.As(err, &apiErr) {
 		code, _, retryable, details := classifyAPIError(apiErr)
-		return failWithDetails(0, code, apiErr.Error(), details, retryable)
+		return failWithDetails(0, code, redactAccessToken(apiErr.Error()), details, retryable)
 	}
-	return fail(0, output.ErrNetwork, err.Error(), true)
+	return fail(0, output.ErrNetwork, redactAccessToken(err.Error()), true)
+}
+
+var accessTokenParam = regexp.MustCompile(`(?i)access_token=[^&\s"]+`)
+
+func redactAccessToken(message string) string {
+	return accessTokenParam.ReplaceAllString(message, "access_token=***")
 }
 
 // classifyCallError maps any client error (a WeChat APIError or a transport
@@ -291,6 +298,10 @@ func accessToken(alias string) (*config.Config, config.Account, string, error) {
 	if err != nil {
 		return nil, config.Account{}, "", err
 	}
+	return accessTokenForResolved(cfg, account)
+}
+
+func accessTokenForResolved(cfg *config.Config, account config.Account) (*config.Config, config.Account, string, error) {
 	// CLI-SPEC §15.1: reuse the cached token until it nears expiry; one CLI
 	// invocation must not mint a token per call (quota + production safety).
 	if cached, ok := config.LoadCachedToken(account.AppID); ok && time.Until(cached.ExpiresAt) > tokenExpiryMargin {
