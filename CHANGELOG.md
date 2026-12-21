@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Upload permanent images, thumbnails, voice and video with `asset upload`.
+
 ### Security
 
 - Audit log sanitization now redacts URL credentials (such as proxy usernames

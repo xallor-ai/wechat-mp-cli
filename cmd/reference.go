@@ -153,6 +153,7 @@ var commandOutputSchemas = map[string]string{
 	"analytics user summary":              "datacube",
 	"analytics user cumulate":             "datacube",
 	// asset
+	"asset upload":            "asset_upload",
 	"asset count":             "asset_count",
 	"asset list":              "asset_list",
 	"asset get":               "media_download",
@@ -255,6 +256,7 @@ var commandExamples = map[string][]string{
 	"analytics article published-detail":  {"wechat-mp-cli analytics article published-detail --begin-date 2026-06-01 --end-date 2026-06-07 --compact"},
 	"analytics user summary":              {"wechat-mp-cli analytics user summary --begin-date 2026-06-01 --end-date 2026-06-07 --compact"},
 	"analytics user cumulate":             {"wechat-mp-cli analytics user cumulate --begin-date 2026-06-01 --end-date 2026-06-07 --compact"},
+	"asset upload":                        {"wechat-mp-cli asset upload ./clip.mp4 --type video --title Demo --introduction Intro --dry-run --compact", "wechat-mp-cli asset upload ./clip.mp4 --type video --title Demo --introduction Intro --confirm <confirm_token> --compact"},
 	"asset count":                         {"wechat-mp-cli asset count --compact"},
 	"asset list":                          {"wechat-mp-cli asset list --type image --count 20 --compact"},
 	"asset get":                           {"wechat-mp-cli asset get --media-id <media_id> --output ./material.jpg --compact"},
@@ -334,6 +336,7 @@ var commandExamples = map[string][]string{
 func referenceSchemas() map[string]referenceDataSchema {
 	return map[string]referenceDataSchema{
 		"datacube":          {Shape: "object", Fields: []string{"list", "account", "begin_date", "end_date"}, UntrustedFields: []string{"list"}},
+		"asset_upload":      {Shape: "object", Fields: []string{"account", "type", "media_id", "url"}},
 		"asset_count":       {Shape: "object", Fields: []string{"account", "counts"}},
 		"asset_list":        {Shape: "object", Fields: []string{"total_count", "item_count", "item", "account", "type", "_untrusted"}, UntrustedFields: []string{"item"}},
 		"media_download":    {Shape: "object", Fields: []string{"account", "media_id", "output", "bytes", "content_type", "filename", "video_url", "title", "description"}, UntrustedFields: []string{"title", "description"}},

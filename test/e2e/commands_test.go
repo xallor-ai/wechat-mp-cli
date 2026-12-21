@@ -1,6 +1,9 @@
 package e2e
 
 import (
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -33,6 +36,7 @@ var boundaryCases = []boundaryCase{
 	{name: "analytics user cumulate", args: []string{"analytics", "user", "cumulate", "--begin-date", "2026-06-01", "--end-date", "2026-06-01"}},
 
 	// asset
+	{name: "asset upload", write: true, png: "positional", args: []string{"asset", "upload", "--type", "image"}},
 	{name: "asset count", args: []string{"asset", "count"}},
 	{name: "asset list", args: []string{"asset", "list", "--type", "news"}},
 	{name: "asset get", args: []string{"asset", "get", "--media-id", "MEDIA_ID"}},
@@ -188,6 +192,51 @@ func TestBoundary_DryRunConfirmCycle(t *testing.T) {
 	decodeOK(t, run)
 }
 
+func TestAssetUploadPreservesSymlinkParent(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows normalizes parent segments before resolving links")
+	}
+	home := t.TempDir()
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "videos"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "videos"), filepath.Join(home, "link")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, dir, "clip.jpg", "expected")
+	path := filepath.Join(home, "link") + "/../clip.jpg"
+	data := decodeOK(t, runCLI(home, nil, "asset", "upload", path, "--dry-run"))
+	if data["preview"].(map[string]any)["path"] != path {
+		t.Fatal(data)
+	}
+}
+
+func TestAssetUploadVideo(t *testing.T) {
+	home := t.TempDir()
+	path := writeFile(t, home, "video.mp4", "bytes")
+	for _, flags := range [][]string{{"--type", "news"}, {"--type", "video", "--title", "T"}, {"--type", "video", "--introduction", "I"}, {"--type", "image", "--title", "T"}} {
+		r := runCLI(home, nil, append([]string{"asset", "upload", path, "--dry-run"}, flags...)...)
+		if env := decodeEnvelope(t, r.Stdout); env.Error == nil || env.Error.Code != "E_VALIDATION" {
+			t.Fatal(r.Stdout)
+		}
+	}
+	args := []string{"asset", "upload", path, "--type", "video", "--title", "T", "--introduction", "I"}
+	dry := decodeOK(t, runCLI(home, nil, append(args, "--dry-run")...))
+	if dry["operation"] != "asset.upload" {
+		t.Fatal(dry)
+	}
+	confirmed := append(args, "--confirm", dry["confirm_token"].(string))
+	writeFile(t, home, "video.mp4", "changed")
+	if r := runCLI(home, nil, confirmed...); r.ExitCode != 5 {
+		t.Fatal(r.Stdout)
+	}
+	writeFile(t, home, "video.mp4", "bytes")
+	if data := decodeOK(t, runCLI(home, nil, confirmed...)); data["media_id"] != "MEDIA_ID" || data["type"] != "video" {
+		t.Fatal(data)
+	}
+}
+
 func TestBoundary_DangerousGateBlocksWithoutFlag(t *testing.T) {
 	r := runCLI(t.TempDir(), nil, "--format", "json", "publish", "submit", "--media-id", "MEDIA_ID", "--dry-run")
 	if r.ExitCode != 5 {
@@ -234,5 +283,14 @@ func TestBoundary_MissingRequiredFlagIsValidationError(t *testing.T) {
 	r := runCLI(t.TempDir(), nil, "--format", "json", "comment", "list")
 	if r.ExitCode != 2 {
 		t.Fatalf("exit code = %d, want 2\nstdout: %s", r.ExitCode, r.Stdout)
+	}
+}
+
+func TestEmptyPermanentUpload(t *testing.T) {
+	home := t.TempDir()
+	file := writeFile(t, home, "empty.png", "")
+	r := runCLI(home, nil, "asset", "upload", file, "--dry-run")
+	if e := decodeEnvelope(t, r.Stdout); e.Error == nil || e.Error.Code != "E_VALIDATION" {
+		t.Fatal("empty upload accepted")
 	}
 }

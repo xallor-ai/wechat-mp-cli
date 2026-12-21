@@ -243,6 +243,44 @@ func TestDraftSwitchStatusEndpoint(t *testing.T) {
 	}
 }
 
+func TestUploadMaterialBytes(t *testing.T) {
+	for _, kind := range []string{"image", "thumb", "voice", "video"} {
+		t.Run(kind, func(t *testing.T) {
+			title := "Video \"标题\""
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "POST" || r.URL.Path != "/cgi-bin/material/add_material" || r.URL.Query().Get("type") != kind || r.URL.Query().Get("access_token") != "tok" {
+					t.Errorf("request %s %s", r.Method, r.URL)
+				}
+				file, header, err := r.FormFile("media")
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				defer func() { _ = file.Close() }()
+				data, err := io.ReadAll(file)
+				if err != nil || string(data) != "bytes" || header.Filename != "file.bin" {
+					t.Errorf("invalid file %v %q %v", header, data, err)
+				}
+				fields := r.MultipartForm.Value["description"]
+				if kind == "video" {
+					var desc map[string]string
+					if len(fields) != 1 || json.Unmarshal([]byte(fields[0]), &desc) != nil || desc["title"] != title || desc["introduction"] != "line\n2" {
+						t.Errorf("description: %q", fields)
+					}
+				} else if len(fields) != 0 {
+					t.Errorf("unexpected description: %q", fields)
+				}
+				_, _ = io.WriteString(w, `{"media_id":"id","url":"img"}`)
+			}))
+			defer server.Close()
+			res, err := New(server.URL).UploadMaterialBytes(context.Background(), "tok", []byte("bytes"), "file.bin", kind, title, "line\n2")
+			if err != nil || res.MediaID != "id" || res.URL != "img" {
+				t.Fatalf("upload: %#v %v", res, err)
+			}
+		})
+	}
+}
+
 func TestUploadTemporaryMediaEndpoint(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
