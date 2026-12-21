@@ -126,8 +126,9 @@ var sensitiveFlags = map[string]bool{
 	"confirm": true,
 }
 
-// sanitizeArgs removes sensitive flag values and returns a clean copy.
-// Handles: --token value, --token=value, -t value, -t=value
+// sanitizeArgs removes sensitive flag values and redacts URL credentials.
+// Handles: --token value, --token=value, -t value, -t=value, and URL userinfo
+// in any remaining argument (--url value, --url=value, or a standalone URL).
 func sanitizeArgs(args []string) []string {
 	out := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
@@ -154,9 +155,92 @@ func sanitizeArgs(args []string) []string {
 			continue
 		}
 
-		out = append(out, arg)
+		out = append(out, redactURLCredentials(arg))
 	}
 	return out
+}
+
+// redactURLCredentials replaces URL userinfo in arg with *** (user-only) or
+// ***:*** (user and password) so credentials embedded in audited arguments
+// are not written in plaintext. Paths and queries that merely contain '@'
+// are left unchanged.
+func redactURLCredentials(arg string) string {
+	if !strings.Contains(arg, "://") || !strings.Contains(arg, "@") {
+		return arg
+	}
+
+	var b strings.Builder
+	b.Grow(len(arg))
+	changed := false
+	i := 0
+	for i < len(arg) {
+		sep := findSchemeSep(arg, i)
+		if sep < 0 {
+			b.WriteString(arg[i:])
+			break
+		}
+		schemeEnd := sep + 3
+		b.WriteString(arg[i:schemeEnd])
+
+		authEnd := authorityEnd(arg, schemeEnd)
+		authority := arg[schemeEnd:authEnd]
+		if at := strings.LastIndex(authority, "@"); at > 0 {
+			userinfo := authority[:at]
+			if strings.Contains(userinfo, ":") {
+				b.WriteString("***:***")
+			} else {
+				b.WriteString("***")
+			}
+			b.WriteByte('@')
+			b.WriteString(authority[at+1:])
+			changed = true
+		} else {
+			b.WriteString(authority)
+		}
+		i = authEnd
+	}
+	if !changed {
+		return arg
+	}
+	return b.String()
+}
+
+func authorityEnd(s string, start int) int {
+	for i := start; i < len(s); i++ {
+		switch s[i] {
+		case '/', '?', '#', ' ', '\t':
+			return i
+		}
+	}
+	return len(s)
+}
+
+func findSchemeSep(s string, from int) int {
+	for i := from; i+2 < len(s); i++ {
+		if s[i] != ':' || s[i+1] != '/' || s[i+2] != '/' {
+			continue
+		}
+		j := i - 1
+		if j < from || !isSchemeTail(s[j]) {
+			continue
+		}
+		for j >= from && isSchemeTail(s[j]) {
+			j--
+		}
+		start := j + 1
+		if start < i && isSchemeStart(s[start]) {
+			return i
+		}
+	}
+	return -1
+}
+
+func isSchemeStart(c byte) bool {
+	return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+}
+
+func isSchemeTail(c byte) bool {
+	return isSchemeStart(c) || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'
 }
 
 // Files returns the list of audit JSONL files in the audit directory, sorted by name.
