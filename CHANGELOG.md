@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Audit log sanitization now redacts URL credentials (such as proxy usernames
+  and passwords passed via `--url`) in recorded CLI arguments (#37).
+
 ## [1.0.12] - 2026-08-26
 
 ### Security
