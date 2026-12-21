@@ -260,7 +260,7 @@ func (c *Client) UploadImageBytes(ctx context.Context, accessToken string, data 
 	}
 	values := url.Values{}
 	values.Set("type", "image")
-	return c.uploadMediaBytes(ctx, accessToken, path, values, data, filename, contentType)
+	return c.uploadMediaBytes(ctx, accessToken, path, values, data, filename, contentType, nil)
 }
 
 func (c *Client) UploadTemporaryMedia(ctx context.Context, accessToken, mediaPath, mediaType string) (*UploadResponse, error) {
@@ -282,10 +282,31 @@ func (c *Client) UploadTemporaryMediaBytes(ctx context.Context, accessToken stri
 	}
 	values := url.Values{}
 	values.Set("type", mediaType)
-	return c.uploadMediaBytes(ctx, accessToken, "/cgi-bin/media/upload", values, data, filename, contentType)
+	return c.uploadMediaBytes(ctx, accessToken, "/cgi-bin/media/upload", values, data, filename, contentType, nil)
 }
 
-func (c *Client) uploadMediaBytes(ctx context.Context, accessToken, path string, values url.Values, data []byte, filename, contentType string) (*UploadResponse, error) {
+// UploadMaterialBytes creates one permanent material, including video metadata when required.
+func (c *Client) UploadMaterialBytes(ctx context.Context, accessToken string, data []byte, filename, mediaType, title, introduction string) (*UploadResponse, error) {
+	var description []byte
+	switch mediaType {
+	case "video":
+		if strings.TrimSpace(title) == "" || strings.TrimSpace(introduction) == "" {
+			return nil, fmt.Errorf("video requires title and introduction")
+		}
+		var err error
+		description, err = json.Marshal(map[string]string{"title": title, "introduction": introduction})
+		if err != nil {
+			return nil, err
+		}
+	case "image", "voice", "thumb":
+	default:
+		return nil, fmt.Errorf("unsupported permanent material type %q", mediaType)
+	}
+	values := url.Values{"type": {mediaType}}
+	return c.uploadMediaBytes(ctx, accessToken, "/cgi-bin/material/add_material", values, data, filename, "application/octet-stream", description)
+}
+
+func (c *Client) uploadMediaBytes(ctx context.Context, accessToken, path string, values url.Values, data []byte, filename, contentType string, description []byte) (*UploadResponse, error) {
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
 	header := textproto.MIMEHeader{}
@@ -297,6 +318,11 @@ func (c *Client) uploadMediaBytes(ctx context.Context, accessToken, path string,
 	}
 	if _, err := part.Write(data); err != nil {
 		return nil, err
+	}
+	if description != nil {
+		if err := writer.WriteField("description", string(description)); err != nil {
+			return nil, err
+		}
 	}
 	if err := writer.Close(); err != nil {
 		return nil, err

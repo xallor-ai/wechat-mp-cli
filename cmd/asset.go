@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"crypto/sha256"
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -142,6 +145,86 @@ var assetDeleteCmd = writeCommand(&cobra.Command{
 	},
 }, "high", "Deletes a permanent material from the configured WeChat account.")
 
+var assetUpload struct{ account, mediaType, title, introduction string }
+
+var assetUploadCmd = writeCommand(&cobra.Command{
+	Use:   "upload <file>",
+	Short: "Upload a permanent material",
+	Args:  cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		kind := strings.ToLower(strings.TrimSpace(assetUpload.mediaType))
+		if !validTemporaryMediaType(kind) {
+			return fail(ExitBadArgs, "E_VALIDATION", "--type must be image, voice, video, or thumb", false)
+		}
+		if kind == "video" {
+			if strings.TrimSpace(assetUpload.title) == "" || strings.TrimSpace(assetUpload.introduction) == "" {
+				return fail(ExitBadArgs, "E_VALIDATION", "video requires --title and --introduction", false)
+			}
+		} else if assetUpload.title != "" || assetUpload.introduction != "" {
+			return fail(ExitBadArgs, "E_VALIDATION", "--title and --introduction require --type video", false)
+		}
+		// Preserve symlink/.. semantics when opening and confirming the file.
+		path := args[0]
+		info, err := os.Stat(path)
+		if err != nil || !info.Mode().IsRegular() || strings.ContainsAny(filepath.Base(path), "\r\n") {
+			return fail(ExitBadArgs, "E_VALIDATION", "expected a regular media file", false)
+		}
+		if info.Size() == 0 {
+			return fail(ExitBadArgs, "E_VALIDATION", "media file must not be empty", false)
+		}
+		file, err := os.Open(path)
+		if err != nil {
+			return fail(ExitBadArgs, "E_VALIDATION", "cannot open media file", false)
+		}
+		defer func() { _ = file.Close() }()
+		hash := sha256.New()
+		size, err := io.Copy(hash, file)
+		if err != nil || size == 0 {
+			return fail(ExitBadArgs, "E_VALIDATION", "cannot read nonempty media file", false)
+		}
+		digest := fmt.Sprintf("%x", hash.Sum(nil))
+		targetCfg, target, err := resolveAccount(assetUpload.account)
+		if err != nil {
+			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
+		}
+		payload := map[string]any{"account": target.Alias, "app_id": target.AppID, "path": path, "type": kind, "sha256": digest}
+		if kind == "video" {
+			payload["title"] = assetUpload.title
+			payload["introduction"] = assetUpload.introduction
+		}
+		ok, err := confirmWrite("asset.upload", map[string]any{"preview": payload, "api_base": targetCfg.APIBase, "proxy": targetCfg.APIProxy}, payload)
+		if err != nil || !ok {
+			return err
+		}
+		if _, err = file.Seek(0, io.SeekStart); err != nil {
+			return handleError(err)
+		}
+		data, err := io.ReadAll(io.LimitReader(file, size+1))
+		if err != nil || int64(len(data)) != size || fmt.Sprintf("%x", sha256.Sum256(data)) != digest {
+			return fail(ExitConflict, "E_CONFLICT", "file changed; preview again", false)
+		}
+		cfg, account, token, err := accessToken(target.Alias)
+		if err != nil {
+			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
+		}
+		if account.AppID != target.AppID || cfg.APIBase != targetCfg.APIBase || cfg.APIProxy != targetCfg.APIProxy {
+			return fail(ExitConflict, "E_CONFLICT", "upload target changed; run --dry-run again", false)
+		}
+		client, err := apiClient(cfg)
+		if err != nil {
+			return handleError(err)
+		}
+		res, err := client.UploadMaterialBytes(apiCtx(), token, data, filepath.Base(path), kind, assetUpload.title, assetUpload.introduction)
+		if err != nil {
+			return handleError(err)
+		}
+		if strings.TrimSpace(res.MediaID) == "" {
+			return handleError(fmt.Errorf("permanent upload returned no media_id"))
+		}
+		return printData(map[string]any{"account": account.Alias, "type": kind, "media_id": res.MediaID, "url": res.URL})
+	},
+}, "medium", "Adds a permanent material to the configured WeChat account.")
+
 var assetTempCmd = &cobra.Command{
 	Use:   "temp",
 	Short: "Manage temporary media",
@@ -254,6 +337,12 @@ var assetTempHDVoiceCmd = readCommand(&cobra.Command{
 }, "asset")
 
 func init() {
+	flags := assetUploadCmd.Flags()
+	flags.StringVar(&assetUpload.account, "account", "", "Account alias; defaults to configured default")
+	flags.StringVar(&assetUpload.mediaType, "type", "image", "Permanent media type: image|voice|video|thumb")
+	flags.StringVar(&assetUpload.title, "title", "", "Video title (required for video)")
+	flags.StringVar(&assetUpload.introduction, "introduction", "", "Video introduction (required for video)")
+	assetCmd.AddCommand(assetUploadCmd)
 	assetCountCmd.Flags().StringVar(&assetAccount, "account", "", "Account alias; defaults to configured default")
 	assetListCmd.Flags().StringVar(&assetList.account, "account", "", "Account alias; defaults to configured default")
 	assetListCmd.Flags().StringVar(&assetList.materialType, "type", "image", "Material type: image|voice|video|news")
