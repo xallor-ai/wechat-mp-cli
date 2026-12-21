@@ -30,10 +30,7 @@
 
 本 CLI 不声明覆盖公众号全部 OpenAPI。当前范围是文章生产、发布、评论、素材和文章数据统计主链路，以及相邻的诊断能力。
 
-本轮检查到但暂未实现的数据统计端点：
-
-- 消息数据：`/datacube/getupstreammsg*`。
-- 被动回复/接口数据：`/datacube/getinterfacesummary`, `/datacube/getinterfacesummaryhour`。
+[消息与接口统计](operations-analytics.md)
 
 本轮检查到但暂未实现的草稿相关端点：
 
