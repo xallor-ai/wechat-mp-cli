@@ -35,8 +35,4 @@
 - 消息数据：`/datacube/getupstreammsg*`。
 - 被动回复/接口数据：`/datacube/getinterfacesummary`, `/datacube/getinterfacesummaryhour`。
 
-本轮检查到但暂未实现的草稿相关端点：
-
-- 商品卡片 DOM：`/channels/ec/service/product/getcardinfo`。
-
-这些可以作为后续扩展，但不影响当前草稿、发布、留言、素材和文章统计主链路的完整性。
+[草稿文件与商品卡片](operations-draft.md)
