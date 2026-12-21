@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add image, voice, video and card bodies for broadcasts and previews, and music for previews.
+
 - Upload permanent images, thumbnails, voice and video with `asset upload`.
 - Read-only message and interface analytics: `analytics message daily`,
   `hour`, `week`, `month`, `dist`, `dist-week`, and `dist-month`, plus

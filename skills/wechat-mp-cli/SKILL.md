@@ -118,9 +118,21 @@ aggregated result — never a loop you drive per item.
 
 ```bash
 wechat-mp-cli user info-batch --openids OPENID1,OPENID2 --openids OPENID3 --compact
-wechat-mp-cli message mass send --openids OPENID1,OPENID2 --mpnews-media-id <media_id> --dangerous --dry-run --compact
-wechat-mp-cli message mass send --openids OPENID1,OPENID2 --mpnews-media-id <media_id> --dangerous --confirm <confirm_token> --compact
+wechat-mp-cli message mass send --openids OPENID1,OPENID2 --image-media-id IMAGE_ID_1 --image-media-id IMAGE_ID_2 --dangerous --dry-run --compact
+wechat-mp-cli message mass send --openids OPENID1,OPENID2 --image-media-id IMAGE_ID_1 --image-media-id IMAGE_ID_2 --dangerous --confirm CONFIRM_TOKEN --compact
 ```
+
+In the example above, `--openids` selects the recipients. For `message mass send`, `sendall`, or `preview`, choose exactly one message type by its flag; there is no separate type argument. Replace the example IDs with actual IDs.
+
+| Message type | Body argument |
+| --- | --- |
+| Text | `--text "Hello"` |
+| Article | `--mpnews-media-id ARTICLE_MEDIA_ID` |
+| Image | `--image-media-id IMAGE_ID` (repeat for multiple broadcast images; exactly one for preview) |
+| Voice | `--voice-media-id VOICE_MEDIA_ID` |
+| Video | `--video-media-id MASS_VIDEO_MEDIA_ID` (eligible for mass messaging) |
+| WeChat card | `--card-id CARD_ID` |
+| Music | `--music-media-id MUSIC_MEDIA_ID` (preview only) |
 
 ## Checkpoints
 

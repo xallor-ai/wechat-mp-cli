@@ -102,17 +102,17 @@ func itoa(n int) string {
 }
 
 func TestResolveMassMessageExactlyOneBody(t *testing.T) {
-	if _, _, err := resolveMassMessage(massBody{}); err == nil {
+	if _, _, err := resolveMassMessage(massBody{}, false); err == nil {
 		t.Fatal("no body should error")
 	}
-	if _, _, err := resolveMassMessage(massBody{mpnewsMediaID: "m", text: "t"}); err == nil {
+	if _, _, err := resolveMassMessage(massBody{mpnewsMediaID: "m", text: "t"}, false); err == nil {
 		t.Fatal("two bodies should error")
 	}
-	body, typ, err := resolveMassMessage(massBody{mpnewsMediaID: "MEDIA"})
+	body, typ, err := resolveMassMessage(massBody{mpnewsMediaID: "MEDIA"}, false)
 	if err != nil || typ != "mpnews" || body["msgtype"] != "mpnews" {
 		t.Fatalf("mpnews body = %v %q %v", body, typ, err)
 	}
-	body, typ, err = resolveMassMessage(massBody{text: "hi"})
+	body, typ, err = resolveMassMessage(massBody{text: "hi"}, false)
 	if err != nil || typ != "text" || body["msgtype"] != "text" {
 		t.Fatalf("text body = %v %q %v", body, typ, err)
 	}
