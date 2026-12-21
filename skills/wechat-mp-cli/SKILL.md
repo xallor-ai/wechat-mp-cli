@@ -89,6 +89,14 @@ wechat-mp-cli draft create --markdown article.md --account prod --dangerous --dr
 
 Markdown frontmatter may provide `title`, `author`, `summary`/`digest`, `cover`, `sourceUrl`, `need_open_comment`, and `only_fans_can_comment`. Local inline images are uploaded and replaced after confirmation unless `--upload-images=false` is used.
 
+Create an image-post (贴图) draft when the user needs a `newspic` draft:
+
+```bash
+wechat-mp-cli draft newspic --title "图片合集" --content-file ./description.txt --image ./photo-1.jpg --image-media-id <existing_media_id> --account prod --dangerous --dry-run --compact
+```
+
+Inspect the returned `confirm_token`, then rerun the same command with `--confirm <confirm_token>` instead of `--dry-run` to create the draft. `draft newspic` does not publish. Use a plain-text caption. Local images are uploaded to permanent storage before draft creation and can remain there if creation fails. Local files precede existing IDs; the first image is the cover. Repeat `--image` for local files and `--image-media-id` for existing permanent images; no cover is required. Changing the account, image, or content requires a new dry-run token.
+
 Submit publication:
 
 ```bash
