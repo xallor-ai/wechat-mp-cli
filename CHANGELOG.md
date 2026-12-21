@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ops api-ip`, `ops callback-ip`, `shortcode generate`, and
   `shortcode fetch`.
 
+### Fixed
+
+- `tag get` now uses the documented GET request with no body.
+
 ### Changed
 
 - Add a shared command registry with account-bound confirmations and lossless ID decoding.
