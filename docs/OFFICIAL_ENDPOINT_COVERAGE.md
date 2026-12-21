@@ -30,10 +30,7 @@ This document maps `wechat-mp-cli` commands to the official WeChat Official Acco
 
 The CLI does not claim to cover every Official Account API. Current scope is the article production and publication workflow plus adjacent diagnostics.
 
-Not yet implemented from the checked analytics page:
-
-- Message analytics: `/datacube/getupstreammsg*`.
-- Passive reply/interface analytics: `/datacube/getinterfacesummary`, `/datacube/getinterfacesummaryhour`.
+[Message and interface analytics](operations-analytics.md)
 
 Not yet implemented from the checked draft page:
 

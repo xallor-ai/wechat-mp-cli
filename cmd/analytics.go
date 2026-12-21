@@ -1,6 +1,10 @@
 package cmd
 
 import (
+	"errors"
+	"fmt"
+	"github.com/fatecannotbealtered/wechat-mp-cli/internal/mpapi"
+	"net/url"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -42,7 +46,18 @@ func init() {
 	addAnalyticsCommand(analyticsUserCmd, "summary", "Get user summary data", "/datacube/getusersummary")
 	addAnalyticsCommand(analyticsUserCmd, "cumulate", "Get cumulative user data", "/datacube/getusercumulate")
 
-	analyticsCmd.AddCommand(analyticsArticleCmd, analyticsUserCmd)
+	messageGroup := &cobra.Command{Use: "message", Short: "Read incoming message analytics"}
+	interfaceGroup := &cobra.Command{Use: "interface", Short: "Read interface analytics"}
+	addAnalyticsCommand(messageGroup, "daily", "Read message daily analytics", "/datacube/getupstreammsg")
+	addAnalyticsCommand(messageGroup, "hour", "Read message hour analytics", "/datacube/getupstreammsghour")
+	addAnalyticsCommand(messageGroup, "week", "Read message week analytics", "/datacube/getupstreammsgweek")
+	addAnalyticsCommand(messageGroup, "month", "Read message month analytics", "/datacube/getupstreammsgmonth")
+	addAnalyticsCommand(messageGroup, "dist", "Read message dist analytics", "/datacube/getupstreammsgdist")
+	addAnalyticsCommand(messageGroup, "dist-week", "Read message dist-week analytics", "/datacube/getupstreammsgdistweek")
+	addAnalyticsCommand(messageGroup, "dist-month", "Read message dist-month analytics", "/datacube/getupstreammsgdistmonth")
+	addAnalyticsCommand(interfaceGroup, "summary", "Read interface summary analytics", "/datacube/getinterfacesummary")
+	addAnalyticsCommand(interfaceGroup, "summary-hour", "Read interface summary-hour analytics", "/datacube/getinterfacesummaryhour")
+	analyticsCmd.AddCommand(analyticsArticleCmd, analyticsUserCmd, messageGroup, interfaceGroup)
 	rootCmd.AddCommand(analyticsCmd)
 }
 
@@ -53,11 +68,19 @@ func addAnalyticsCommand(parent *cobra.Command, name, short, path string) {
 		Short: short,
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateDateRange(opts.beginDate, opts.endDate); err != nil {
+			if err := validateDateRangeForPath(path, opts.beginDate, opts.endDate); err != nil {
 				return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
 			}
 			cfg, account, token, err := accessToken(opts.account)
 			if err != nil {
+				var upstream *mpapi.APIError
+				var transport *url.Error
+				if errors.As(err, &upstream) {
+					return handleError(err)
+				}
+				if errors.As(err, &transport) {
+					return handleError(transport.Err)
+				}
 				return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
 			}
 			client, err := apiClient(cfg)
@@ -71,7 +94,7 @@ func addAnalyticsCommand(parent *cobra.Command, name, short, path string) {
 			res["account"] = account.Alias
 			res["begin_date"] = opts.beginDate
 			res["end_date"] = opts.endDate
-			return printData(res)
+			return printData(markUntrusted(res, "list"))
 		},
 	}, "analytics")
 	cmd.Flags().StringVar(&opts.account, "account", "", "Account alias; defaults to configured default")
@@ -107,4 +130,29 @@ type dateRangeError struct{}
 
 func (e *dateRangeError) Error() string {
 	return "--end-date must be on or after --begin-date"
+}
+
+func validateDateRangeForPath(path, start, end string) error {
+	if err := validateDateRange(start, end); err != nil {
+		return err
+	}
+	var days int
+	switch path {
+	case "/datacube/getupstreammsg":
+		days = 7
+	case "/datacube/getupstreammsghour", "/datacube/getupstreammsgweek", "/datacube/getupstreammsgmonth", "/datacube/getinterfacesummaryhour":
+		days = 1
+	case "/datacube/getupstreammsgdist", "/datacube/getupstreammsgdistmonth", "/datacube/getupstreammsgdistweek":
+		days = 15
+	case "/datacube/getinterfacesummary":
+		days = 30
+	default:
+		return nil
+	}
+	first, _ := time.Parse(time.DateOnly, start)
+	last, _ := time.Parse(time.DateOnly, end)
+	if !last.Before(first.AddDate(0, 0, days)) {
+		return fmt.Errorf("maximum range is %d days inclusive", days)
+	}
+	return nil
 }
