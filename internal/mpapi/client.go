@@ -599,7 +599,7 @@ func (c *Client) CreateTag(ctx context.Context, accessToken, name string) (map[s
 
 // ListTags lists all follower tags via /cgi-bin/tags/get.
 func (c *Client) ListTags(ctx context.Context, accessToken string) (map[string]any, error) {
-	return c.postMap(ctx, accessToken, "/cgi-bin/tags/get", map[string]any{})
+	return c.getJSON(ctx, accessToken, "/cgi-bin/tags/get", nil)
 }
 
 // UpdateTag renames a follower tag via /cgi-bin/tags/update.
