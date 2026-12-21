@@ -32,8 +32,4 @@
 
 [消息与接口统计](operations-analytics.md)
 
-本轮检查到但暂未实现的草稿相关端点：
-
-- 商品卡片 DOM：`/channels/ec/service/product/getcardinfo`。
-
-这些可以作为后续扩展，但不影响当前草稿、发布、留言、素材和文章统计主链路的完整性。
+[草稿文件与商品卡片](operations-draft.md)

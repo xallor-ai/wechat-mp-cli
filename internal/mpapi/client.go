@@ -65,16 +65,20 @@ type MediaDownloadResponse struct {
 }
 
 type Article struct {
-	Title              string     `json:"title"`
-	Author             string     `json:"author,omitempty"`
-	Digest             string     `json:"digest,omitempty"`
-	Content            string     `json:"content"`
-	ContentSourceURL   string     `json:"content_source_url,omitempty"`
-	ThumbMediaID       string     `json:"thumb_media_id,omitempty"`
-	NeedOpenComment    *int       `json:"need_open_comment,omitempty"`
-	OnlyFansCanComment *int       `json:"only_fans_can_comment,omitempty"`
-	ArticleType        string     `json:"article_type,omitempty"`
-	ImageInfo          *ImageInfo `json:"image_info,omitempty"`
+	Title              string       `json:"title"`
+	Author             string       `json:"author,omitempty"`
+	Digest             string       `json:"digest,omitempty"`
+	Content            string       `json:"content"`
+	ContentSourceURL   string       `json:"content_source_url,omitempty"`
+	ThumbMediaID       string       `json:"thumb_media_id,omitempty"`
+	NeedOpenComment    *int         `json:"need_open_comment,omitempty"`
+	OnlyFansCanComment *int         `json:"only_fans_can_comment,omitempty"`
+	ArticleType        string       `json:"article_type,omitempty"`
+	ImageInfo          *ImageInfo   `json:"image_info,omitempty"`
+	CoverInfo          *CoverInfo   `json:"cover_info,omitempty"`
+	ProductInfo        *ProductInfo `json:"product_info,omitempty"`
+	PicCrop2351        string       `json:"pic_crop_235_1,omitempty"`
+	PicCrop11          string       `json:"pic_crop_1_1,omitempty"`
 }
 
 // ImageInfo is the draft/add image_info object required when article_type is

@@ -32,8 +32,4 @@ The CLI does not claim to cover every Official Account API. Current scope is the
 
 [Message and interface analytics](operations-analytics.md)
 
-Not yet implemented from the checked draft page:
-
-- Product card DOM endpoint: `/channels/ec/service/product/getcardinfo`.
-
-These are useful future extensions, but they are not required for the core article draft, publish, comment, material, and article analytics path.
+[Draft files and product cards](operations-draft.md)
