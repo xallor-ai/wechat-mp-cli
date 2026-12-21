@@ -6,11 +6,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-- Add a shared command registry with account-bound confirmations and lossless ID decoding.
 
 ### Added
 
 - Upload permanent images, thumbnails, voice and video with `asset upload`.
+- Read-only message and interface analytics: `analytics message daily`,
+  `hour`, `week`, `month`, `dist`, `dist-week`, and `dist-month`, plus
+  `analytics interface summary` and `summary-hour`.
+- Multi-article draft create with `draft create --articles-file`, index
+  update of `news` or `newspic` with `draft update --article-file`,
+  `cover_info` crop fields, and `draft product-card` for product keys or
+  card DOM.
+- Broadcast speed query and set with `message mass speed-get` and
+  `message mass speed-set` (integer `0`–`4`; setting speed does not send).
+- Traditional menu query, match test, and personalized delete:
+  `menu legacy-get`, `menu trymatch`, and `menu delconditional`.
+- Follower remark, blacklist, and tag lookup: `user remark`,
+  `user blacklist list`/`add`/`remove`, and `user tags`.
+- Template message management and Service Account subscription
+  notifications: `message template send`/`subscribe`/`list`/`add`/`delete`/
+  `industry-get`/`industry-set`, and `message subscription send`/`list`/
+  `categories`/`titles`/`keywords`/`add`/`delete`.
+- Customer service messaging, accounts, sessions, and auto-reply lookup:
+  `message custom send`/`typing`, `message autoreply`,
+  `customer list`/`online`/`add`/`update`/`delete`/`invite`/`avatar`, and
+  `customer session create`/`close`/`get`/`list`/`waiting`.
+- API quota, server IP, and short-key tools: `ops quota get`/`clear`,
+  `ops api-ip`, `ops callback-ip`, `shortcode generate`, and
+  `shortcode fetch`.
+
+### Changed
+
+- Add a shared command registry with account-bound confirmations and lossless ID decoding.
+- Document the `draft newspic` dry-run and confirm workflow in the Skill,
+  including `--image` versus `--image-media-id`, and that the command
+  creates a draft without publishing.
 
 ### Security
 
