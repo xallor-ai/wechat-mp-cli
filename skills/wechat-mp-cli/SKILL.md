@@ -122,6 +122,9 @@ wechat-mp-cli message mass send --openids OPENID1,OPENID2 --mpnews-media-id <med
 wechat-mp-cli message mass send --openids OPENID1,OPENID2 --mpnews-media-id <media_id> --dangerous --confirm <confirm_token> --compact
 ```
 
+Use the installed command help to select one body type. Images use one permanent image ID for preview, or repeated image IDs for a broadcast. Preview music only; the broadcast docs mention music but do not define a music request body. A video ID must be eligible for mass messaging; a successful permanent upload alone is not proof of eligibility. For OpenID-list video, this CLI uses the mpvideo body and discriminator, as in the historical wire example; the current send page lists video in its enum but mpvideo as its body. No alternate spelling is retried. Review the exact request, account and audience before confirmation. Do not retry a broadcast with a different message type.
+
+
 ## Checkpoints
 
 STOP CHECKPOINT: Ask the user before any mass (broadcast) message — `message mass sendall`, `message mass send`, `message mass preview`, or `message mass delete`. A mass send reaches real followers and cannot be unsent (delete only removes the article content after delivery).

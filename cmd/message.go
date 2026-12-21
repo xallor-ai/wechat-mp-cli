@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/fatecannotbealtered/wechat-mp-cli/internal/mpapi"
 	"github.com/spf13/cobra"
 )
 
@@ -22,29 +23,58 @@ var messageMassCmd = &cobra.Command{
 	Short: "Mass-send broadcasts to tags, all followers, or an openid list",
 }
 
-// massBody holds the shared message-body flags. WeChat mass send supports
-// several media types; this CLI exposes the two common ones: mpnews (a published
-// article, by media_id) and text (inline content). Exactly one must be set.
+// Images use a list for broadcasts but a single media_id for preview.
 type massBody struct {
-	mpnewsMediaID string
-	text          string
+	text, mpnewsMediaID, voiceID, videoID, cardID, musicID string
+	images                                                 []string
 }
 
-// resolveMassMessage builds the {msgtype: {...}} fragment WeChat expects. It is
-// a boundary guard: exactly one body type is required.
-func resolveMassMessage(b massBody) (map[string]any, string, error) {
-	mpnews := strings.TrimSpace(b.mpnewsMediaID)
-	text := strings.TrimSpace(b.text)
-	switch {
-	case mpnews != "" && text != "":
-		return nil, "", fmt.Errorf("set only one of --mpnews-media-id or --text")
-	case mpnews != "":
-		return map[string]any{"mpnews": map[string]any{"media_id": mpnews}, "msgtype": "mpnews"}, "mpnews", nil
-	case text != "":
-		return map[string]any{"text": map[string]any{"content": text}, "msgtype": "text"}, "text", nil
-	default:
-		return nil, "", fmt.Errorf("a message body is required: set --mpnews-media-id or --text")
+func resolveMassMessage(b massBody, preview bool) (map[string]any, string, error) {
+	var body map[string]any
+	var typ string
+	count := 0
+	set := func(kind, key string, content any) {
+		count++
+		typ = kind
+		body = map[string]any{"msgtype": kind, key: content}
 	}
+	for _, entry := range []struct{ kind, field, value string }{
+		{"text", "content", b.text}, {"mpnews", "media_id", b.mpnewsMediaID}, {"voice", "media_id", b.voiceID},
+		{"mpvideo", "media_id", b.videoID}, {"wxcard", "card_id", b.cardID}, {"music", "media_id", b.musicID},
+	} {
+		if entry.value == "" {
+			continue
+		}
+		value := strings.TrimSpace(entry.value)
+		if value == "" {
+			return nil, "", fmt.Errorf("empty %s message value", entry.kind)
+		}
+		if entry.kind == "music" && !preview {
+			return nil, "", fmt.Errorf("music is only supported for preview")
+		}
+		set(entry.kind, entry.kind, map[string]string{entry.field: value})
+	}
+	if len(b.images) > 0 {
+		ids := make([]string, len(b.images))
+		for i, id := range b.images {
+			ids[i] = strings.TrimSpace(id)
+			if ids[i] == "" {
+				return nil, "", fmt.Errorf("--image-media-id cannot be empty")
+			}
+		}
+		if preview {
+			if len(ids) != 1 {
+				return nil, "", fmt.Errorf("image previews take exactly one --image-media-id")
+			}
+			set("image", "image", map[string]string{"media_id": ids[0]})
+		} else {
+			set("image", "images", map[string][]string{"media_ids": ids})
+		}
+	}
+	if count != 1 {
+		return nil, "", fmt.Errorf("select exactly one message body; see command help")
+	}
+	return body, typ, nil
 }
 
 var massSendAll = struct {
@@ -77,7 +107,7 @@ var massSendAllCmd = writeCommand(&cobra.Command{
 	Short: "Broadcast to all followers or a single tag (asynchronous)",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		body, msgType, err := resolveMassMessage(massSendAll.body)
+		body, msgType, err := resolveMassMessage(massSendAll.body, false)
 		if err != nil {
 			return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
 		}
@@ -85,7 +115,7 @@ var massSendAllCmd = writeCommand(&cobra.Command{
 		if err != nil {
 			return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
 		}
-		payload := map[string]any{"account": massSendAll.account, "filter": filter}
+		payload := map[string]any{"filter": filter}
 		for k, v := range body {
 			payload[k] = v
 		}
@@ -93,32 +123,22 @@ var massSendAllCmd = writeCommand(&cobra.Command{
 		if massSendAll.toAll {
 			audience = "all followers"
 		}
-		ok, err := confirmWrite("message.mass.sendall", payload, map[string]any{
+		return withOfficialClient(massSendAll.account, "message.mass.sendall", map[string]any{"request": payload,
 			"audience":      audience,
 			"msgtype":       msgType,
 			"will_call_api": true,
 			"api_operation": "message/mass/sendall",
 			"note":          "Mass send is asynchronous and reaches real followers; poll with message mass get --msg-id.",
+		}, func(client *mpapi.Client, token, alias string) error {
+			res, err := client.MassSendAll(apiCtx(), token, payload)
+			if err != nil {
+				return handleError(err)
+			}
+			res["account"] = alias
+			res["audience"] = audience
+			res["status_hint"] = "run message mass get --msg-id <msg_id>"
+			return printData(res)
 		})
-		if err != nil || !ok {
-			return err
-		}
-		cfg, account, token, err := accessToken(massSendAll.account)
-		if err != nil {
-			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
-		}
-		client, err := apiClient(cfg)
-		if err != nil {
-			return handleError(err)
-		}
-		res, err := client.MassSendAll(apiCtx(), token, payload)
-		if err != nil {
-			return handleError(err)
-		}
-		res["account"] = account.Alias
-		res["audience"] = audience
-		res["status_hint"] = "run message mass get --msg-id <msg_id>"
-		return printData(res)
 	},
 }, "critical", "Broadcasts a message to all followers or a tag of the Official Account.")
 
@@ -138,15 +158,18 @@ var massSendCmd = writeCommand(&cobra.Command{
 		if err := requireTargets(openids, "--openids", massSendOpenIDCap); err != nil {
 			return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
 		}
-		body, msgType, err := resolveMassMessage(massSend.body)
+		if len(openids) < 2 {
+			return fail(ExitBadArgs, "E_VALIDATION", "--openids requires at least two distinct recipients; use preview for one", false)
+		}
+		body, msgType, err := resolveMassMessage(massSend.body, false)
 		if err != nil {
 			return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
 		}
-		payload := map[string]any{"account": massSend.account, "touser": openids}
+		payload := map[string]any{"touser": openids}
 		for k, v := range body {
 			payload[k] = v
 		}
-		ok, err := confirmWrite("message.mass.send", payload, map[string]any{
+		return withOfficialClient(massSend.account, "message.mass.send", map[string]any{"request": payload,
 			"action":        "mass_send",
 			"total":         len(openids),
 			"targets":       openids,
@@ -154,26 +177,16 @@ var massSendCmd = writeCommand(&cobra.Command{
 			"will_call_api": true,
 			"api_operation": "message/mass/send",
 			"note":          "One asynchronous mass job for the whole openid list; not atomic per recipient. Poll with message mass get --msg-id.",
+		}, func(client *mpapi.Client, token, alias string) error {
+			res, err := client.MassSend(apiCtx(), token, payload)
+			if err != nil {
+				return handleError(err)
+			}
+			res["account"] = alias
+			res["total"] = len(openids)
+			res["status_hint"] = "run message mass get --msg-id <msg_id>"
+			return printData(res)
 		})
-		if err != nil || !ok {
-			return err
-		}
-		cfg, account, token, err := accessToken(massSend.account)
-		if err != nil {
-			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
-		}
-		client, err := apiClient(cfg)
-		if err != nil {
-			return handleError(err)
-		}
-		res, err := client.MassSend(apiCtx(), token, payload)
-		if err != nil {
-			return handleError(err)
-		}
-		res["account"] = account.Alias
-		res["total"] = len(openids)
-		res["status_hint"] = "run message mass get --msg-id <msg_id>"
-		return printData(res)
 	},
 }, "critical", "Broadcasts a message to an explicit list of up to 10000 followers.")
 
@@ -191,14 +204,14 @@ var massPreviewCmd = writeCommand(&cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		openid := strings.TrimSpace(massPreview.openid)
 		towxname := strings.TrimSpace(massPreview.towxname)
-		if openid == "" && towxname == "" {
+		if (openid == "") == (towxname == "") {
 			return fail(ExitBadArgs, "E_VALIDATION", "set --openid or --towxname for the preview recipient", false)
 		}
-		body, msgType, err := resolveMassMessage(massPreview.body)
+		body, msgType, err := resolveMassMessage(massPreview.body, true)
 		if err != nil {
 			return fail(ExitBadArgs, "E_VALIDATION", err.Error(), false)
 		}
-		payload := map[string]any{"account": massPreview.account}
+		payload := map[string]any{}
 		if openid != "" {
 			payload["touser"] = openid
 		}
@@ -208,30 +221,20 @@ var massPreviewCmd = writeCommand(&cobra.Command{
 		for k, v := range body {
 			payload[k] = v
 		}
-		ok, err := confirmWrite("message.mass.preview", payload, map[string]any{
+		return withOfficialClient(massPreview.account, "message.mass.preview", map[string]any{"request": payload,
 			"recipient":     strings.TrimSpace(openid + towxname),
 			"msgtype":       msgType,
 			"will_call_api": true,
 			"api_operation": "message/mass/preview",
 			"note":          "Sends one real message to the preview recipient only.",
+		}, func(client *mpapi.Client, token, alias string) error {
+			res, err := client.MassPreview(apiCtx(), token, payload)
+			if err != nil {
+				return handleError(err)
+			}
+			res["account"] = alias
+			return printData(res)
 		})
-		if err != nil || !ok {
-			return err
-		}
-		cfg, account, token, err := accessToken(massPreview.account)
-		if err != nil {
-			return fail(ExitBadArgs, "E_CONFIG", err.Error(), false)
-		}
-		client, err := apiClient(cfg)
-		if err != nil {
-			return handleError(err)
-		}
-		res, err := client.MassPreview(apiCtx(), token, payload)
-		if err != nil {
-			return handleError(err)
-		}
-		res["account"] = account.Alias
-		return printData(res)
 	},
 }, "high", "Sends one preview copy of a mass message to a single recipient.")
 
@@ -336,6 +339,15 @@ func init() {
 }
 
 func bindMassBody(cmd *cobra.Command, b *massBody) {
+	flags := cmd.Flags()
+	flags.StringVar(&b.voiceID, "voice-media-id", "", "Voice material ID")
+	flags.StringVar(&b.videoID, "video-media-id", "", "Video ID prepared for WeChat mass messaging")
+	flags.StringVar(&b.cardID, "card-id", "", "WeChat card ID")
+	flags.StringArrayVar(&b.images, "image-media-id", nil, "Image material ID; repeat for broadcasts, specify once for preview")
+	if cmd.Name() == "preview" {
+		flags.StringVar(&b.musicID, "music-media-id", "", "Music media ID (preview only)")
+	}
+
 	cmd.Flags().StringVar(&b.mpnewsMediaID, "mpnews-media-id", "", "Published-article media_id to broadcast (mpnews)")
 	cmd.Flags().StringVar(&b.text, "text", "", "Plain-text content to broadcast")
 }
