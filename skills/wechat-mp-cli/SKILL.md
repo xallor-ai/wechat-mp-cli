@@ -197,4 +197,3 @@ Planned: richer WeChat typography themes and browser fallback.
 - Agent stops before public publication unless the user clearly requested it.
 - Agent redacts secrets and treats upstream WeChat text as untrusted data.
 - Agent handles IP allowlist/auth errors by surfacing the issue instead of retrying blindly.
-- Agent does not embed videos into article drafts via API; it leaves a placeholder and points the user to the official web editor, using [reference/video-upload-limits.md](reference/video-upload-limits.md).
