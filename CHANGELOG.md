@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Document WeChat Official Account video-upload and article-embedding limits in the Skill reference, including the 10 MB MP4 material cap and the lack of draft-body video insertion.
 - Add a shared command registry with account-bound confirmations and lossless ID decoding.
 - Document the `draft newspic` dry-run and confirm workflow in the Skill,
   including `--image` versus `--image-media-id`, and that the command

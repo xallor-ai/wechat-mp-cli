@@ -91,6 +91,8 @@ wechat-mp-cli draft create --markdown article.md --account prod --dangerous --dr
 
 Markdown frontmatter may provide `title`, `author`, `summary`/`digest`, `cover`, `sourceUrl`, `need_open_comment`, and `only_fans_can_comment`. Local inline images are uploaded and replaced after confirmation unless `--upload-images=false` is used.
 
+WeChat Official Account APIs cap video materials at 10 MB MP4 and return a `media_id` for standalone video messages (mass video, customer-service video). They do not support embedding videos into article drafts (`draft create` / `draft update`). For the full comparison table and the recommended manual-upload workflow, see [reference/video-upload-limits.md](reference/video-upload-limits.md).
+
 Create an image-post (贴图) draft when the user needs a `newspic` draft:
 
 ```bash
