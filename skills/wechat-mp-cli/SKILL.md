@@ -93,6 +93,8 @@ Markdown frontmatter may provide `title`, `author`, `summary`/`digest`, `cover`,
 
 WeChat Official Account APIs cap video materials at 10 MB MP4 and return a `media_id` for standalone video messages (mass video, customer-service video). They do not support embedding videos into article drafts (`draft create` / `draft update`). For the full comparison table and the recommended manual-upload workflow, see [reference/video-upload-limits.md](reference/video-upload-limits.md).
 
+For permanent material count limits and the different deletion effects of library images versus videos, see [reference/material-library-limits.md](reference/material-library-limits.md).
+
 Create an image-post (贴图) draft when the user needs a `newspic` draft:
 
 ```bash
