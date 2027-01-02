@@ -15,5 +15,5 @@
 - 获取永久素材总数：https://developers.weixin.qq.com/doc/subscription/api/material/permanent/api_getmaterialcount.html
 - 上传永久素材：https://developers.weixin.qq.com/doc/subscription/api/material/permanent/api_addmaterial.html
 - 删除永久素材：https://developers.weixin.qq.com/doc/subscription/api/material/permanent/api_delmaterial.html
-- 微信开放社区（删除素材库图片与已群发文章）：https://developers.weixin.qq.com/community/develop/doc/000848109b02a87e367ad900e56c09?page=2
-- 微信开放社区（删除素材库视频与扩容）：https://developers.weixin.qq.com/community/develop/doc/000c48a032c328960d40df31a6ec00
+- 微信开放社区（公众号视频：素材库视频删除后的影响）：https://developers.weixin.qq.com/community/develop/doc/000848109b02a87e367ad900e56c09?page=2
+- 微信开放社区（删除素材库图片的官方社区回复）：https://developers.weixin.qq.com/community/develop/doc/000c48a032c328960d40df31a6ec00
